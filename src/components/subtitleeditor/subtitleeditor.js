@@ -270,13 +270,14 @@ function renderSearchResults(context, results) {
     loading.hide();
 }
 
-function searchForSubtitles(context, language) {
+function searchForSubtitles(context, language, manualQuery) {
     userSettings.set('subtitleeditor-language', language);
 
     loading.show();
 
     const apiClient = ServerConnections.getApiClient(currentItem.ServerId);
-    const url = apiClient.getUrl('Items/' + currentItem.Id + '/RemoteSearch/Subtitles/' + language);
+    const params = manualQuery ? { manualQuery } : {};
+    const url = apiClient.getUrl('Items/' + currentItem.Id + '/RemoteSearch/Subtitles/' + language, params);
 
     apiClient.getJSON(url).then(function (results) {
         renderSearchResults(context, results);
@@ -317,9 +318,11 @@ function reload(context, apiClient, itemId) {
 function onSearchSubmit(e) {
     const form = this;
 
-    const lang = form.querySelector('#selectLanguage', form).value;
+    const lang = form.querySelector('#selectLanguage').value;
+    const manualQueryContainer = form.querySelector('#manualQueryContainer');
+    const manualQuery = !manualQueryContainer.classList.contains('hide') ? form.querySelector('#txtManualQuery').value.trim() : undefined;
 
-    searchForSubtitles(dom.parentWithClass(form, 'formDialogContent'), lang);
+    searchForSubtitles(dom.parentWithClass(form, 'formDialogContent'), lang, manualQuery);
 
     e.preventDefault();
     return false;
@@ -429,6 +432,18 @@ function showEditorInternal(itemId, serverId) {
         dlg.querySelector('.originalSubtitleFileLabel').innerHTML = globalize.translate('File');
 
         dlg.querySelector('.subtitleSearchForm').addEventListener('submit', onSearchSubmit);
+
+        dlg.querySelector('.btnManualSearch').addEventListener('click', function () {
+            const container = dlg.querySelector('#manualQueryContainer');
+            const selectContainer = dlg.querySelector('.selectContainer');
+            container.classList.toggle('hide');
+            const isVisible = !container.classList.contains('hide');
+            selectContainer.style.flexGrow = isVisible ? '0' : '';
+            selectContainer.style.maxWidth = isVisible ? '8em' : '';
+            if (isVisible) {
+                dlg.querySelector('#txtManualQuery').focus();
+            }
+        });
 
         dlg.querySelector('.btnOpenUploadMenu').addEventListener('click', onOpenUploadMenu);
 
